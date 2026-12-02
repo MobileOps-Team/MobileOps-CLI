@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/MobileOps-Team/mobileops-cli/internal/agent"
+	"github.com/MobileOps-Team/mobileops-cli/internal/client"
 	"github.com/MobileOps-Team/mobileops-cli/internal/updater"
 	"github.com/spf13/cobra"
 )
@@ -51,6 +52,7 @@ func init() {
 	rootCmd.PersistentFlags().BoolVar(&jsonOutput, "json", false, "Output as JSON")
 	rootCmd.PersistentFlags().BoolVar(&agentMode, "agent", false, "Machine-readable help (use with --help)")
 	rootCmd.PersistentFlags().StringVar(&envFlag, "env", "", "Environment: production, gamma, development, test")
+	rootCmd.PersistentFlags().BoolVar(&client.DryRun, "dry-run", false, "Print the create, update or delete request instead of sending it")
 
 	defaultHelp := rootCmd.HelpFunc()
 	rootCmd.SetHelpFunc(func(cmd *cobra.Command, args []string) {

@@ -59,6 +59,8 @@ mobileops auth logout              # removes stored credentials
 
 Read commands work with any key. `create`, `update` and `delete` commands need a key with **write** permission; with a read-only key the API answers with a permission error.
 
+Add `--dry-run` to any `create`, `update` or `delete` to print the request without sending it. `delete` asks for confirmation; in scripts, pass `--yes`.
+
 Credentials are stored in `~/.config/mobileops/credentials.json` (mode 0600). To keep a second set of keys for a non-production environment, log in with `--env gamma` and pass `--env gamma` (or set `MOBILEOPS_ENV=gamma`) on later commands.
 
 ## Usage

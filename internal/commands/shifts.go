@@ -102,6 +102,7 @@ func init() {
 	shiftsCmd.AddCommand(shiftsGetCmd)
 	shiftsCmd.AddCommand(shiftsCreateCmd)
 	shiftsCmd.AddCommand(shiftsUpdateCmd)
+	addYesFlag(shiftsDeleteCmd)
 	shiftsCmd.AddCommand(shiftsDeleteCmd)
 }
 
@@ -202,6 +203,10 @@ func runShiftsDelete(cmd *cobra.Command, args []string) error {
 	id := args[0]
 	c, err := client.New("", "", "", envFlag)
 	if err != nil {
+		return handleClientError(err)
+	}
+
+	if err := confirmDelete(cmd, "shift "+id); err != nil {
 		return handleClientError(err)
 	}
 

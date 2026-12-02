@@ -68,6 +68,7 @@ When a user asks about "assets" or "boats", use `mobileops vessels`. When they a
 | `--json` | Output as structured JSON with envelope (ok, data, summary, breadcrumbs) |
 | `--help --agent` | Machine-readable help for AI agents |
 | `--env <name>` | Environment (default: production) |
+| `--dry-run` | Print the create, update or delete request without sending it |
 
 ## Always Use --json
 
@@ -90,6 +91,12 @@ Response envelope:
   ]
 }
 ```
+
+## Deletes and Previews
+
+- Every `delete` needs confirmation. In a terminal it asks `Delete shift 123? [y/N]`; without one (agents, scripts) it refuses unless you pass `--yes`. Before you pass `--yes`, tell the user exactly which record will be deleted and get their OK. Never add `--yes` on your own.
+- Add `--dry-run` to any `create`, `update` or `delete` to print the request (method, path, body) without sending it. Lookups (GET) still run. Use it to show the user what a risky change will send before you run it for real.
+- `--yes` and `--dry-run` need CLI 0.9.0 or later. If either is reported as an unknown flag, run `mobileops update`.
 
 ## Commands Reference
 
@@ -186,7 +193,7 @@ mobileops crew create --first-name "John" --last-name "Smith" --email "john@exam
 mobileops crew update <id> --phone "+1234567890" --time-zone "US/Eastern" --json
 
 # Delete a crew member
-mobileops crew delete <id> --json
+mobileops crew delete <id> --yes --json
 
 # Filters: --include-ultra-fields
 ```
@@ -403,7 +410,7 @@ mobileops vessel-documents create --vessel-id <id> --name "Safety Certificate" -
 mobileops vessel-documents update <id> --expire-date "2027-06-01" --notes "Extended" --json
 
 # Delete a vessel document
-mobileops vessel-documents delete <id> --json
+mobileops vessel-documents delete <id> --yes --json
 
 # Filters: --vessel-id
 ```
@@ -436,7 +443,7 @@ mobileops personnel-documents update <id> --expire-date "2027-06-01" --notes "Re
 mobileops personnel-documents update <id> --endorsements <endorsement_id>,<endorsement_id> --json
 
 # Delete a personnel document
-mobileops personnel-documents delete <id> --json
+mobileops personnel-documents delete <id> --yes --json
 
 # Filters: --user-id, --employee-number, --template-id, --include-ultra-fields
 ```
@@ -855,7 +862,7 @@ mobileops resource-links list --type WorkRequest --id <work_request_id> --json
 mobileops resource-links create --parent-id <form_instance_id> --child-type WorkRequest --child-id <work_request_id> --json
 
 # Detach it (neither record is deleted)
-mobileops resource-links delete --parent-id <form_instance_id> --child-type WorkRequest --child-id <work_request_id> --json
+mobileops resource-links delete --parent-id <form_instance_id> --child-type WorkRequest --child-id <work_request_id> --yes --json
 ```
 
 **API: GET /api/resource-links, POST /api/resource-links, DELETE /api/resource-links**
@@ -1074,7 +1081,7 @@ mobileops shifts update <id> --from 2026-10-02T06:00:00Z --to 2026-10-16T06:00:0
 mobileops shifts update <id> --cancel --notify --json
 
 # Delete a shift (the crew member is NOT notified)
-mobileops shifts delete <id> --json
+mobileops shifts delete <id> --yes --json
 
 # Filters: --from, --to (a shift matches when it overlaps the window), --user-id, --vessel-id, --employee-position-id
 ```
