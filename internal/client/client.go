@@ -191,6 +191,11 @@ func (c *Client) Delete(path string) (map[string]interface{}, error) {
 	return c.doWithRetry(req)
 }
 
+// DeleteWithBody performs a DELETE request that carries a JSON body.
+func (c *Client) DeleteWithBody(path string, body map[string]interface{}) (map[string]interface{}, error) {
+	return c.mutate("DELETE", path, nil, body)
+}
+
 func (c *Client) mutate(method, path string, params map[string]string, body map[string]interface{}) (map[string]interface{}, error) {
 	apiPath := c.apiPath(path)
 	u, err := url.Parse(c.host + apiPath)

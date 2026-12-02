@@ -158,8 +158,9 @@ func TestAPIFieldCoverage(t *testing.T) {
 
 type specOperation struct {
 	query        map[string]bool
-	body         map[string]bool // "wrapper.field" for wrapped fields, "field" for top-level ones
-	freeFormBody bool            // request schema has no declared properties
+	body         map[string]bool          // "wrapper.field" for wrapped fields, "field" for top-level ones
+	freeFormBody bool                     // request schema has no declared properties
+	docs         map[string]specFieldHelp // "?param" and body field keys -> description and enum
 }
 
 // loadSpecFields returns, per "VERB /path", the query parameter names and the
@@ -195,6 +196,21 @@ func loadSpecFields(path string) (map[string]specOperation, error) {
 		}
 		return nil
 	}
+	doc := func(description interface{}, schema map[string]interface{}) specFieldHelp {
+		text, _ := description.(string)
+		if text == "" {
+			text, _ = schema["description"].(string)
+		}
+		values, _ := schema["enum"].([]interface{})
+		if values == nil {
+			values, _ = resolve(schema["items"])["enum"].([]interface{})
+		}
+		help := specFieldHelp{Description: strings.Join(strings.Fields(text), " ")}
+		for _, v := range values {
+			help.Enum = append(help.Enum, fmt.Sprint(v))
+		}
+		return help
+	}
 
 	ops := map[string]specOperation{}
 	paths, _ := root["paths"].(map[string]interface{})
@@ -210,13 +226,14 @@ func loadSpecFields(path string) (map[string]specOperation, error) {
 			if desc, _ := op["description"].(string); strings.HasPrefix(strings.TrimSpace(desc), "Not currently available") {
 				continue
 			}
-			so := specOperation{query: map[string]bool{}, body: map[string]bool{}}
+			so := specOperation{query: map[string]bool{}, body: map[string]bool{}, docs: map[string]specFieldHelp{}}
 			if params, ok := op["parameters"].([]interface{}); ok {
 				for _, pr := range params {
 					prm := resolve(pr)
 					if prm["in"] == "query" {
 						if name, ok := prm["name"].(string); ok {
 							so.query[name] = true
+							so.docs["?"+name] = doc(prm["description"], resolve(prm["schema"]))
 						}
 					}
 				}
@@ -231,9 +248,11 @@ func loadSpecFields(path string) (map[string]specOperation, error) {
 				}
 				for name, sub := range props {
 					so.body[name] = true
+					so.docs[name] = doc(nil, resolve(sub))
 					if subProps, ok := resolve(sub)["properties"].(map[string]interface{}); ok {
-						for subName := range subProps {
+						for subName, subSchema := range subProps {
 							so.body[name+"."+subName] = true
+							so.docs[name+"."+subName] = doc(nil, resolve(subSchema))
 						}
 					}
 				}
