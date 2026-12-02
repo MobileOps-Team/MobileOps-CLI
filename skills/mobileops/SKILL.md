@@ -844,19 +844,27 @@ mobileops announcements get <id> --json
 ### Form Instances
 
 ```bash
-# List form instances
+# List form instances (submitted and drafts)
 mobileops form-instances list --json
 mobileops form-instances list --template-id <form_template_id> --json
 mobileops form-instances list --job-id <job_id> --json
 
+# Only submitted instances; --draft for only drafts
+mobileops form-instances list --template-id <form_template_id> --draft=false --json
+
+# Submitted since the last sync (a draft keeps its created_at when submitted, so filter on updated)
+mobileops form-instances list --draft=false --updated-after 2026-08-01T00:00:00Z --sort updated_at --json
+
 # Most recently updated instances created since a given time
 mobileops form-instances list --created-after 2026-08-01T00:00:00Z --sort updated_at --json
 
-# Filters: --template-id, --job-id, --created-after, --created-before, --updated-after, --updated-before (ISO 8601, inclusive)
+# Filters: --template-id, --job-id, --draft, --created-after, --created-before, --updated-after, --updated-before (ISO 8601, inclusive)
 # Sorting: --sort created_at|updated_at (default created_at), --order desc|asc (default desc)
 ```
 
 **API: GET /api/form-instances (read-only)**
+
+- `draft` is `true` for a saved draft and `false` once the form is submitted. Use `--draft=false` when counting or reporting completed forms.
 
 - `scope_user_id`/`scope_user_name` and `scope_asset_id`/`scope_asset_name` are the form's User Scope and Asset Scope: who and which vessel the form is about. They are `null` when unset. `scope_user_id` matches `crew list` IDs and `scope_asset_id` matches `vessels list` IDs.
 

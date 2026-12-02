@@ -23,6 +23,7 @@ func init() {
 	formInstancesListCmd.Flags().Int("limit", 10, "Items per page (max 100)")
 	formInstancesListCmd.Flags().String("template-id", "", "Filter by form template ID")
 	formInstancesListCmd.Flags().String("job-id", "", "Filter by job ID")
+	formInstancesListCmd.Flags().Bool("draft", false, "Only drafts; --draft=false for only submitted instances")
 	formInstancesListCmd.Flags().String("created-after", "", "Created on or after this time (ISO 8601)")
 	formInstancesListCmd.Flags().String("created-before", "", "Created on or before this time (ISO 8601)")
 	formInstancesListCmd.Flags().String("updated-after", "", "Updated on or after this time (ISO 8601)")
@@ -55,6 +56,7 @@ func runFormInstancesList(cmd *cobra.Command, args []string) error {
 			params[paramKey] = v
 		}
 	}
+	boolListFilters(cmd, params, map[string]string{"draft": "draft"})
 
 	response, err := c.Get("form-instances", params)
 	if err != nil {
