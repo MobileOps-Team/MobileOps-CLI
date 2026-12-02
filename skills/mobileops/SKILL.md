@@ -98,6 +98,14 @@ Response envelope:
 - Add `--dry-run` to any `create`, `update` or `delete` to print the request (method, path, body) without sending it. Lookups (GET) still run. Use it to show the user what a risky change will send before you run it for real.
 - `--yes` and `--dry-run` need CLI 0.9.0 or later. If either is reported as an unknown flag, run `mobileops update`.
 
+## Names Instead of IDs
+
+- Wherever a command takes `--vessel-id`, it also takes `--vessel "Harbor Star"`. `--user-id` has `--user "Jane Doe"` (a crew member's full name), and `--asset-id` has `--asset`. Use the name the user gave; you don't need a `list` call first.
+- The name must match exactly, ignoring case and extra spaces. An active record wins over an archived one with the same name; an archived one still matches when it is the only one.
+- When no single record matches, the error lists the close matches or the duplicates with their IDs, and `breadcrumbs` holds a `get` command for each. Ask the user which one they mean, then pass its ID with `--vessel-id` or `--user-id`. Don't pick one yourself.
+- A crew-member lookup reads the whole crew list, which takes a few seconds in a large company. For several commands about the same person, reuse the ID from the first response.
+- Name flags need CLI 0.10.0 or later. If one is reported as an unknown flag, run `mobileops update`.
+
 ## Commands Reference
 
 ### Authentication
@@ -260,12 +268,13 @@ Writable fields: `--name`, `--vessel-id`, `--component-id`, `--model-id`, `--mod
 # List work requests
 mobileops work-requests list --json
 mobileops work-requests list --vessel-id <vessel_id> --json
+mobileops work-requests list --vessel "Harbor Star" --json
 
 # Get a specific work request
 mobileops work-requests get <id> --json
 
 # Create a work request
-mobileops work-requests create --vessel-id <id> --description "Pump leaking" --priority "high" --json
+mobileops work-requests create --vessel "Harbor Star" --description "Pump leaking" --priority "high" --json
 
 # Update a work request
 mobileops work-requests update <id> --status "resolved" --resolution-date "2026-03-25" --json
@@ -1235,14 +1244,11 @@ Not available through the API at all (manage them in the MobileOps app): fuel ty
 ### Find overdue maintenance for a vessel
 
 ```bash
-# 1. Find the vessel
-mobileops vessels list --json | jq '.data[] | select(.name | test("Atlantic"; "i"))'
+# 1. Routine calculations with overdue items
+mobileops routine-calculations list --vessel "Atlantic Star" --due-date-lte $(date +%Y-%m-%d) --json
 
-# 2. Get routine calculations with overdue items
-mobileops routine-calculations list --vessel-id <vessel_id> --due-date-lte $(date +%Y-%m-%d) --json
-
-# 3. Check open work requests
-mobileops work-requests list --vessel-id <vessel_id> --json
+# 2. Open work requests
+mobileops work-requests list --vessel "Atlantic Star" --json
 ```
 
 ### Check crew credentials expiring soon
@@ -1252,7 +1258,7 @@ mobileops work-requests list --vessel-id <vessel_id> --json
 mobileops crew list --json
 
 # 2. Check personnel documents for a crew member
-mobileops personnel-documents list --user-id <user_id> --json
+mobileops personnel-documents list --user "Jane Doe" --json
 ```
 
 ### Review vessel compliance

@@ -22,6 +22,7 @@ var readOnlyPosts = map[string]bool{
 
 func TestMain(m *testing.M) {
 	exit = func(int) {}
+	addNameFlags(rootCmd)
 	stdinIsTerminal = func() bool { return false }
 	rootCmd.SilenceErrors = true
 	rootCmd.SilenceUsage = true
@@ -36,14 +37,21 @@ func fakeAPI(t *testing.T) *[]string {
 func fakeAPIWithWriteStatus(t *testing.T, writeStatus int) *[]string {
 	t.Helper()
 	var seen []string
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	serveFakeAPI(t, func(w http.ResponseWriter, r *http.Request) {
 		seen = append(seen, r.Method+" "+templatePath(strings.TrimPrefix(r.URL.Path, "/api")))
 		w.Header().Set("Content-Type", "application/json")
 		if r.Method != http.MethodGet {
 			w.WriteHeader(writeStatus)
 		}
 		fmt.Fprint(w, `{"data":[],"total":0,"has_more":false,"jobs":[]}`)
-	}))
+	})
+	return &seen
+}
+
+// serveFakeAPI points the CLI at handler for the rest of the test.
+func serveFakeAPI(t *testing.T, handler http.HandlerFunc) {
+	t.Helper()
+	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("MOBILEOPS_ENV", config.EnvTest)
@@ -53,7 +61,6 @@ func fakeAPIWithWriteStatus(t *testing.T, writeStatus int) *[]string {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { client.DryRun, jsonOutput = false, false })
-	return &seen
 }
 
 // runCLI runs args from a clean flag state and returns what it printed.
