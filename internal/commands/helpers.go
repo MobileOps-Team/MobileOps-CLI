@@ -30,6 +30,9 @@ func handleClientError(err error) error {
 			breadcrumbs = []string{check}
 		}
 	}
+	if lookup, ok := err.(*nameLookupError); ok {
+		breadcrumbs = lookup.breadcrumbs
+	}
 	if jsonOutput {
 		formatter.Output(envelope.WrapError(message, breadcrumbs), true)
 	} else {

@@ -70,6 +70,7 @@ mobileops vessels list                          # List vessels
 mobileops vessels get 123                       # One vessel
 mobileops crew list                             # Crew members
 mobileops jobs list --vessel-id 123 --from 2026-09-01 --to 2026-09-30
+mobileops work-requests list --vessel "Harbor Star"   # Names work wherever --vessel-id or --user-id does
 mobileops jobs vessel-availability --vessel-id 123 --from 2026-10-01 --to 2026-10-07
 mobileops components list --vessel-id 123       # Equipment on a vessel
 mobileops routine-calculations list --vessel-id 123 --value-lte 0   # Overdue maintenance

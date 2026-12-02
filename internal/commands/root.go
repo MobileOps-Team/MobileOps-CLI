@@ -22,10 +22,14 @@ var rootCmd = &cobra.Command{
 	Use:   "mobileops",
 	Short: "CLI for the MobileOps API",
 	Long:  "CLI for managing vessels, jobs, crew, and operations via the MobileOps API",
-	PersistentPreRun: func(cmd *cobra.Command, args []string) {
+	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		if cmd.Name() != "update" && os.Getenv("MOBILEOPS_SKIP_VERSION_CHECK") == "" {
 			versionCheckCh = updater.CheckVersionBackground(cliVersion)
 		}
+		if err := resolveNameFlags(cmd); err != nil {
+			return handleClientError(err)
+		}
+		return nil
 	},
 	PersistentPostRun: func(cmd *cobra.Command, args []string) {
 		if versionCheckCh == nil {
@@ -120,6 +124,7 @@ func init() {
 
 // Execute runs the root command.
 func Execute() {
+	addNameFlags(rootCmd)
 	applySpecFlagHelp(rootCmd)
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(1)

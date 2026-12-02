@@ -60,6 +60,7 @@ The same check runs daily and on every push in this repository (`.github/workflo
 
 - Every `list` command takes `--page` and `--limit` through `paginationParams`.
 - The vessel filter is always `--vessel-id`, even when the API parameter is `asset_id` or `job_asset_id`.
+- Every `--vessel-id`, `--asset-id` and `--user-id` flag gets a name twin (`--vessel`, `--asset`, `--user`) automatically: `addNameFlags` in `name_flags.go` adds it, and the name is looked up and filled into the ID flag before the command runs. To accept names for another kind of record, add its ID flag to `nameKinds`. Test helpers that set every flag skip name flags (`isNameFlag`).
 - Date windows are `--from` and `--to`.
 - Boolean API fields are boolean flags; comma-separated flags map to arrays; nested objects take JSON.
 - Breadcrumbs point at the next command a person or agent would want, using real IDs from the response when possible.

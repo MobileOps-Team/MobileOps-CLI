@@ -311,7 +311,7 @@ func argsWithEveryFlag(cmd *cobra.Command, path string) []string {
 		}
 	}
 	cmd.LocalFlags().VisitAll(func(f *pflag.Flag) {
-		if f.Name == "help" {
+		if f.Name == "help" || isNameFlag(f) {
 			return
 		}
 		switch f.Value.Type() {

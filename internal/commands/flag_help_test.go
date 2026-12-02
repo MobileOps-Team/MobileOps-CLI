@@ -238,7 +238,7 @@ func tracingArgs(cmd *cobra.Command, path, skip string) []string {
 		}
 	}
 	cmd.LocalFlags().VisitAll(func(f *pflag.Flag) {
-		if f.Name == "help" || f.Name == skip {
+		if f.Name == "help" || f.Name == skip || isNameFlag(f) {
 			return
 		}
 		switch {
