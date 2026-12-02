@@ -64,6 +64,8 @@ The same check runs daily and on every push in this repository (`.github/workflo
 - Boolean API fields are boolean flags; comma-separated flags map to arrays; nested objects take JSON.
 - Breadcrumbs point at the next command a person or agent would want, using real IDs from the response when possible.
 - Errors go through `handleClientError` so `--json` callers get the envelope and a non-zero exit.
+- Writes go through the client's `Post`, `Put` and `Delete` methods, so `--dry-run` stops them before they are sent. A POST that only reads (a search, an availability check, an export) uses `client.Query` instead and is listed in `readOnlyPosts` in `safe_writes_test.go`; `TestDryRunSendsNoWrites` fails on any other write that a dry run sends.
+- Every `delete` command calls `addYesFlag` and `confirmDelete` before sending; `TestDeleteCommandsNeedConfirmation` fails otherwise.
 
 ## Releasing
 

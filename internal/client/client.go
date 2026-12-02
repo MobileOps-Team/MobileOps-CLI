@@ -67,6 +67,21 @@ func (e *ApiError) Error() string {
 	return "API request failed."
 }
 
+// DryRun makes every write return a *DryRunRequest instead of sending it.
+var DryRun bool
+
+// DryRunRequest is the write that DryRun stopped before it was sent.
+type DryRunRequest struct {
+	Method string
+	Path   string
+	Query  map[string]string
+	Body   map[string]interface{}
+}
+
+func (r *DryRunRequest) Error() string {
+	return fmt.Sprintf("dry run: %s %s was not sent", r.Method, r.Path)
+}
+
 // Client is the MobileOps API client.
 type Client struct {
 	host       string
@@ -157,10 +172,10 @@ func (c *Client) Post(path string, body map[string]interface{}) (map[string]inte
 	return c.mutate("POST", path, nil, body)
 }
 
-// PostWithParams performs a POST request that also carries query parameters
-// (used by search-style endpoints that paginate through the query string).
-func (c *Client) PostWithParams(path string, params map[string]string, body map[string]interface{}) (map[string]interface{}, error) {
-	return c.mutate("POST", path, params, body)
+// Query performs a POST that only reads (search, availability, export), so
+// DryRun still sends it.
+func (c *Client) Query(path string, params map[string]string, body map[string]interface{}) (map[string]interface{}, error) {
+	return c.send("POST", path, params, body)
 }
 
 // Put performs a PUT request to the API.
@@ -177,6 +192,9 @@ func (c *Client) PutWithParams(path string, params map[string]string, body map[s
 // Delete performs a DELETE request to the API.
 func (c *Client) Delete(path string) (map[string]interface{}, error) {
 	apiPath := c.apiPath(path)
+	if DryRun {
+		return nil, &DryRunRequest{Method: "DELETE", Path: apiPath}
+	}
 	u, err := url.Parse(c.host + apiPath)
 	if err != nil {
 		return nil, err
@@ -197,6 +215,13 @@ func (c *Client) DeleteWithBody(path string, body map[string]interface{}) (map[s
 }
 
 func (c *Client) mutate(method, path string, params map[string]string, body map[string]interface{}) (map[string]interface{}, error) {
+	if DryRun {
+		return nil, &DryRunRequest{Method: method, Path: c.apiPath(path), Query: params, Body: body}
+	}
+	return c.send(method, path, params, body)
+}
+
+func (c *Client) send(method, path string, params map[string]string, body map[string]interface{}) (map[string]interface{}, error) {
 	apiPath := c.apiPath(path)
 	u, err := url.Parse(c.host + apiPath)
 	if err != nil {

@@ -95,6 +95,7 @@ func init() {
 	personnelDocumentsCmd.AddCommand(personnelDocumentsGetCmd)
 	personnelDocumentsCmd.AddCommand(personnelDocumentsCreateCmd)
 	personnelDocumentsCmd.AddCommand(personnelDocumentsUpdateCmd)
+	addYesFlag(personnelDocumentsDeleteCmd)
 	personnelDocumentsCmd.AddCommand(personnelDocumentsDeleteCmd)
 	personnelDocumentsCmd.AddCommand(personnelDocumentsAttachmentsCmd)
 }
@@ -200,6 +201,10 @@ func runPersonnelDocumentsDelete(cmd *cobra.Command, args []string) error {
 	id := args[0]
 	c, err := client.New("", "", "", envFlag)
 	if err != nil {
+		return handleClientError(err)
+	}
+
+	if err := confirmDelete(cmd, "personnel document "+id); err != nil {
 		return handleClientError(err)
 	}
 

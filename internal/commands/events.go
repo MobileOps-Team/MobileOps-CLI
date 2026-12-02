@@ -56,7 +56,7 @@ func runEventsSearch(cmd *cobra.Command, args []string) error {
 	body := map[string]interface{}{}
 	bodyFromArrayFlags(cmd, body, eventSearchArrayFlags)
 
-	response, err := c.PostWithParams("events/search", paginationParams(cmd), body)
+	response, err := c.Query("events/search", paginationParams(cmd), body)
 	if err != nil {
 		return handleClientError(err)
 	}

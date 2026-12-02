@@ -249,7 +249,7 @@ func runJobsVesselAvailability(cmd *cobra.Command, args []string) error {
 	from, _ := cmd.Flags().GetString("from")
 	to, _ := cmd.Flags().GetString("to")
 
-	response, err := c.Post("jobs/vessel-availability", map[string]interface{}{
+	response, err := c.Query("jobs/vessel-availability", nil, map[string]interface{}{
 		"vessel_id":      vesselID,
 		"date_beginning": from,
 		"date_ending":    to,
@@ -289,7 +289,7 @@ func runJobsExport(cmd *cobra.Command, args []string) error {
 	}
 	bodyFromBoolFlags(cmd, body, map[string]string{"simple": "simple", "actuals": "actuals"})
 
-	response, err := c.Post("jobs/job-export", body)
+	response, err := c.Query("jobs/job-export", nil, body)
 	if err != nil {
 		return handleClientError(err)
 	}

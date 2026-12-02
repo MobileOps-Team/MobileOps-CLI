@@ -13,32 +13,45 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// handleClientError prints client errors in a user-friendly way.
-func handleClientError(err error) error {
-	if jsonOutput {
-		env := envelope.WrapError(err.Error(), nil)
-		formatter.Output(env, true)
-		os.Exit(1)
-	}
+var exit = os.Exit
 
-	switch err.(type) {
-	case *client.AuthError:
-		fmt.Fprintln(os.Stderr, "Error:", err.Error())
-		os.Exit(1)
-	case *client.NotFoundError:
-		fmt.Fprintln(os.Stderr, "Error:", err.Error())
-		os.Exit(1)
-	case *client.PermissionError:
-		fmt.Fprintln(os.Stderr, "Error:", err.Error())
-		os.Exit(1)
-	case *client.ApiError:
-		fmt.Fprintln(os.Stderr, "Error:", err.Error())
-		os.Exit(1)
-	default:
-		fmt.Fprintln(os.Stderr, "Error:", err.Error())
-		os.Exit(1)
+// handleClientError prints client errors in a user-friendly way and exits.
+// A write stopped by --dry-run is printed as the request it would send.
+func handleClientError(err error) error {
+	if dryRun, ok := err.(*client.DryRunRequest); ok {
+		printDryRun(dryRun)
+		return nil
 	}
-	return nil
+	if jsonOutput {
+		formatter.Output(envelope.WrapError(err.Error(), nil), true)
+	} else {
+		fmt.Fprintln(os.Stderr, "Error:", err.Error())
+	}
+	exit(1)
+	return err
+}
+
+func printDryRun(r *client.DryRunRequest) {
+	summary := fmt.Sprintf("Dry run: %s %s was not sent. Run the command again without --dry-run to send it.", r.Method, r.Path)
+	if jsonOutput {
+		data := map[string]interface{}{"dry_run": true, "method": r.Method, "path": r.Path}
+		if len(r.Query) > 0 {
+			data["query"] = r.Query
+		}
+		if r.Body != nil {
+			data["body"] = r.Body
+		}
+		formatter.Output(envelope.Wrap(data, summary, nil), true)
+		return
+	}
+	fmt.Println(summary)
+	for k, v := range r.Query {
+		fmt.Printf("Query: %s=%s\n", k, v)
+	}
+	if r.Body != nil {
+		body, _ := json.MarshalIndent(r.Body, "", "  ")
+		fmt.Println(string(body))
+	}
 }
 
 // collectionBreadcrumbs extracts IDs from the first N records in a collection response

@@ -60,6 +60,7 @@ func init() {
 
 	addResourceLinkWriteFlags(resourceLinksCreateCmd)
 	addResourceLinkWriteFlags(resourceLinksDeleteCmd)
+	addYesFlag(resourceLinksDeleteCmd)
 
 	resourceLinksCmd.AddCommand(resourceLinksListCmd)
 	resourceLinksCmd.AddCommand(resourceLinksCreateCmd)
@@ -145,6 +146,11 @@ func runResourceLinksCreate(cmd *cobra.Command, args []string) error {
 func runResourceLinksDelete(cmd *cobra.Command, args []string) error {
 	c, err := client.New("", "", "", envFlag)
 	if err != nil {
+		return handleClientError(err)
+	}
+
+	_, parentType, parentID, childType, childID := resourceLinkFlags(cmd)
+	if err := confirmDelete(cmd, fmt.Sprintf("the link between %s %s and %s %s", childType, childID, parentType, parentID)); err != nil {
 		return handleClientError(err)
 	}
 

@@ -106,6 +106,7 @@ func init() {
 	vesselDocumentsCmd.AddCommand(vesselDocumentsGetCmd)
 	vesselDocumentsCmd.AddCommand(vesselDocumentsCreateCmd)
 	vesselDocumentsCmd.AddCommand(vesselDocumentsUpdateCmd)
+	addYesFlag(vesselDocumentsDeleteCmd)
 	vesselDocumentsCmd.AddCommand(vesselDocumentsDeleteCmd)
 	vesselDocumentsCmd.AddCommand(vesselDocumentsAttachmentsCmd)
 }
@@ -202,6 +203,10 @@ func runVesselDocumentsDelete(cmd *cobra.Command, args []string) error {
 	id := args[0]
 	c, err := client.New("", "", "", envFlag)
 	if err != nil {
+		return handleClientError(err)
+	}
+
+	if err := confirmDelete(cmd, "vessel document "+id); err != nil {
 		return handleClientError(err)
 	}
 

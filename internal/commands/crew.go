@@ -133,6 +133,7 @@ func init() {
 	crewCmd.AddCommand(crewGetCmd)
 	crewCmd.AddCommand(crewCreateCmd)
 	crewCmd.AddCommand(crewUpdateCmd)
+	addYesFlag(crewDeleteCmd)
 	crewCmd.AddCommand(crewDeleteCmd)
 	crewCmd.AddCommand(crewFindByEmployeeNumberCmd)
 }
@@ -238,6 +239,10 @@ func runCrewDelete(cmd *cobra.Command, args []string) error {
 	id := args[0]
 	c, err := client.New("", "", "", envFlag)
 	if err != nil {
+		return handleClientError(err)
+	}
+
+	if err := confirmDelete(cmd, "crew member "+id); err != nil {
 		return handleClientError(err)
 	}
 
