@@ -10,6 +10,7 @@ You need Go (the version in `go.mod`) and `make`.
 make build        # bin/mobileops
 make test         # go test ./...
 make api-check    # compare the command tree with the published API spec (see below)
+make flag-help    # refresh flag help from the API spec (see below)
 go vet ./...
 ```
 
@@ -23,6 +24,8 @@ internal/commands/        one file per resource (vessels.go, jobs.go, ...), root
 internal/commands/api_map.go          command -> REST operation map (drives the coverage tests and --agent)
 internal/commands/coverage_test.go    TestAPICoverage: operations
 internal/commands/field_coverage_test.go  TestAPIFieldCoverage: query params and body fields
+internal/commands/flag_help_gen.go    flag help from the spec, written by `make flag-help` (do not edit)
+internal/commands/flag_help_test.go   TestAPIFlagHelp: flag help matches the spec
 internal/client/          HTTP client, auth headers, error mapping
 internal/envelope/        the {ok, data, summary, breadcrumbs} envelope
 internal/formatter/       table vs JSON output
@@ -40,6 +43,7 @@ The spec is the contract: implement what it documents, not what the Rails contro
 
 - **`TestAPICoverage`** (operations): every spec operation must have a command in `apiCoverage` (`api_map.go`), every command must call an operation the spec has, and no command may call an operation whose description starts with "Not currently available". Operations that should never be commands (webhooks) go in `apiIgnored` with a reason.
 - **`TestAPIFieldCoverage`** (fields): runs every command against a fake API with all flags set and diffs the query parameters and body fields it sends against the spec, in both directions. A contract field you deliberately don't expose goes in `apiFieldIgnored` with a reason.
+- **`TestAPIFlagHelp`** (help): fails when a flag's help only repeats its name although the spec describes the field, or when a field with fixed values doesn't list them. Flag help comes from the spec: `make flag-help` writes each field's description and valid options to `flag_help_gen.go`, and at startup help that only repeats the flag's name is replaced by it. Hand-written help that says more (formats, examples) is kept, and the valid options are added to it.
 
 The same check runs daily and on every push in this repository (`.github/workflows/api-coverage.yml`) and on every REST API pull request in MobileOps-Web, so a new endpoint shows up without anyone remembering to look. When the published spec gets ahead of the CLI, the workflow opens a single "CLI out of sync with REST API" issue listing the gaps, and closes it once `make api-check` passes on master.
 
@@ -47,10 +51,10 @@ The same check runs daily and on every push in this repository (`.github/workflo
 
 1. Read the operation in the spec, not the controller. Note in particular payloads that go beside the wrapper rather than inside it (customers `add_vessels`, position reports, `jobs/vessel-availability`, `jobs/job-export`, `events/search`).
 2. New resource: copy the closest existing file (`wheelhouse_logs.go` for list-only, `codes.go` for full CRUD), register the command in `root.go`, and add one `apiCoverage` line per subcommand.
-3. New filter or field on an existing endpoint: add the flag and its `flag -> api_param` entry in that resource's file. Query filters use `listFilters`; body fields use `bodyFromFlags`, `bodyFromBoolFlags`, `bodyFromArrayFlags` (comma-separated) or `bodyFromJSONFlags` (objects and arrays of objects).
+3. New filter or field on an existing endpoint: add the flag and its `flag -> api_param` entry in that resource's file. Give the flag help that repeats its name (`"Priority"`) unless you have something to add beyond the spec; `make flag-help` fills in the spec's description. Query filters use `listFilters`; body fields use `bodyFromFlags`, `bodyFromBoolFlags`, `bodyFromArrayFlags` (comma-separated) or `bodyFromJSONFlags` (objects and arrays of objects).
 4. Endpoint removed or marked not available: delete the subcommand and its `apiCoverage` line.
 5. Update `skills/mobileops/SKILL.md`: the resource section, the "Write Operations Summary" table and, for a new concept, the terminology aliases. Agents only know what the skill tells them.
-6. `make build && make test && make api-check`, then run the new command read-only against production with `--json` and check the summary and breadcrumbs.
+6. `make flag-help && make build && make test && make api-check`, then run the new command read-only against production with `--json` and check the summary and breadcrumbs.
 
 ### Conventions
 

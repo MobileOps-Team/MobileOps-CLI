@@ -110,6 +110,7 @@ func init() {
 	rootCmd.AddCommand(nearMissesCmd)
 	rootCmd.AddCommand(announcementsCmd)
 	rootCmd.AddCommand(vendorsCmd)
+	rootCmd.AddCommand(resourceLinksCmd)
 	rootCmd.AddCommand(versionCmd)
 	rootCmd.AddCommand(updateCmd)
 	rootCmd.AddCommand(treeCmd)
@@ -117,6 +118,7 @@ func init() {
 
 // Execute runs the root command.
 func Execute() {
+	applySpecFlagHelp(rootCmd)
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(1)
 	}

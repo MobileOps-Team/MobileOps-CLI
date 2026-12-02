@@ -57,6 +57,7 @@ Users may use different terms for the same concepts. Always map to the correct C
 | incident, accident, injury report, spill, lagging indicator, OSHA recordable, lost time | `incidents` | Read-only; injury/lost-time/notification flags, witness statements |
 | near miss, hazard observation, NMHO, stop work, leading indicator | `near-misses` | Read-only Near Miss Hazard Observation reports |
 | announcement, safety notice, bulletin, acknowledgement | `announcements` | Read-only; includes who acknowledged each one |
+| linked records, attached records, attach to a form, records on a checklist | `resource-links` | A record's project, form instance and routine, and the records attached to it |
 
 When a user asks about "assets" or "boats", use `mobileops vessels`. When they ask about "employees", use `mobileops crew`. Always translate to the correct CLI resource name.
 
@@ -843,6 +844,26 @@ mobileops form-instances list --created-after 2026-08-01T00:00:00Z --sort update
 
 ---
 
+### Resource Links (Records Attached to a Form)
+
+```bash
+# A record's links: its project, form instance and routine (properties) and the records attached to it (associated)
+mobileops resource-links list --type FormInstance --id <form_instance_id> --json
+mobileops resource-links list --type WorkRequest --id <work_request_id> --json
+
+# Attach a work request to a form instance (moves it if it is attached to another one)
+mobileops resource-links create --parent-id <form_instance_id> --child-type WorkRequest --child-id <work_request_id> --json
+
+# Detach it (neither record is deleted)
+mobileops resource-links delete --parent-id <form_instance_id> --child-type WorkRequest --child-id <work_request_id> --json
+```
+
+**API: GET /api/resource-links, POST /api/resource-links, DELETE /api/resource-links**
+
+`--type` for list: FormInstance, MaintenanceReport, WorkRequest, Deficiency, ServiceOrder, Observation, Nonconformity or PartRequest. Create and delete change only `form_instance_resources` links: the parent is a FormInstance (`--parent-type` and `--relation` default to it) and the child is one of the other types. Project and routine links are read-only. A record is attached to one form instance at most, so attaching it to another one moves it; confirm with the user first.
+
+---
+
 ### Forms (Templates)
 
 ```bash
@@ -1060,7 +1081,7 @@ mobileops shifts delete <id> --json
 
 **API: GET /api/shifts, GET /api/shifts/:id, POST /api/shifts, PUT /api/shifts/:id, DELETE /api/shifts/:id**
 
-Writable fields: `--user-id`, `--vessel-id`, `--from`, `--to` (ISO 8601, UTC unless an offset is given), `--employee-position-id`, `--employee-rate-id`, `--shift-type-id`, `--wh-extra-rate-ids` (comma-separated), `--notes`, `--notify` (bool), `--cancel` (bool). Names (`user_name`, `vessel_name`, position, rate and shift type names) are filled in from the IDs.
+Writable fields: `--user-id`, `--vessel-id`, `--from`, `--to` (ISO 8601, UTC unless an offset is given), `--employee-position-id`, `--employee-rate-id`, `--shift-type-id`, `--notification-group-id` (gets the crew member's check-in notes instead of the person who scheduled the shift), `--wh-extra-rate-ids` (comma-separated), `--notes`, `--notify` (bool), `--cancel` (bool). Names (`user_name`, `vessel_name`, position, rate and shift type names) are filled in from the IDs.
 
 `--notify` emails and texts the crew member. Once a shift has notify set, **every** update re-sends the notification and clears their acknowledgement, so confirm with the user before updating a notified shift. Delete never notifies; to tell the crew member, prefer `update <id> --cancel --notify` over delete. Delete needs an API key with delete permission.
 
@@ -1196,6 +1217,7 @@ A partition is one fuel lift (`quantity`, `cost`, `vendor_*`, `timestamp`) plus 
 | codes | ✅ | ✅ | — |
 | invoice-statements | — | ✅ (integration-status only) | — |
 | position-reports | ✅ | — | — |
+| resource-links | ✅ (attach to a form instance) | — | ✅ (detach) |
 
 Read-only resources: incidents, near-misses, announcements, proposals, cargo-types, part-requests, vessel-spec-templates, forms, form-instances, routine-templates, routine-calculations, component-logs, purchase-orders, wheelhouse-logs, audits, work-rests, events, fuel-level-readings, fuel-removals, bunker-partitions
 

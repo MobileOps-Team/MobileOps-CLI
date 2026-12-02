@@ -175,6 +175,9 @@ var apiCoverage = map[string][]string{
 	"fuel-level-readings list":  {"GET /fuel-level-readings"},
 	"fuel-removals list":        {"GET /fuel-removals"},
 	"bunker-partitions list":    {"GET /bunker-partitions"},
+	"resource-links list":       {"GET /resource-links"},
+	"resource-links create":     {"POST /resource-links"},
+	"resource-links delete":     {"DELETE /resource-links"},
 
 	"position-reports list":   {"GET /position-reports"},
 	"position-reports create": {"POST /position-reports"},

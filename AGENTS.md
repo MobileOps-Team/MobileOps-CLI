@@ -17,5 +17,5 @@ Notes for Codex specifically:
   `update` or `delete` against real data.
 - `mobileops --help --agent` is generated from the cobra tree plus
   `apiCoverage`; it never needs a manual edit. `SKILL.md` does.
-- After any command change, run `make api-check` against the local spec:
-  `make api-check SPEC_FILE=../MobileOps-Web/public/openapi.yaml`.
+- After any command change, refresh flag help and run `make api-check` against
+  the local spec: `make flag-help api-check SPEC_FILE=../MobileOps-Web/public/openapi.yaml`.

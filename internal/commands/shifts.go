@@ -48,14 +48,15 @@ var shiftsDeleteCmd = &cobra.Command{
 }
 
 var shiftFlags = map[string]string{
-	"user-id":              "user_id",
-	"vessel-id":            "vessel_id",
-	"from":                 "date_beginning",
-	"to":                   "date_ending",
-	"employee-position-id": "employee_position_id",
-	"employee-rate-id":     "employee_rate_id",
-	"shift-type-id":        "shift_type_id",
-	"notes":                "notes",
+	"user-id":               "user_id",
+	"vessel-id":             "vessel_id",
+	"from":                  "date_beginning",
+	"to":                    "date_ending",
+	"employee-position-id":  "employee_position_id",
+	"employee-rate-id":      "employee_rate_id",
+	"shift-type-id":         "shift_type_id",
+	"notification-group-id": "notification_group_id",
+	"notes":                 "notes",
 }
 
 var shiftBoolFlags = map[string]string{
@@ -75,6 +76,7 @@ func addShiftWriteFlags(cmd *cobra.Command) {
 	cmd.Flags().String("employee-position-id", "", "Employee position ID")
 	cmd.Flags().String("employee-rate-id", "", "Employee rate ID")
 	cmd.Flags().String("shift-type-id", "", "Shift type ID")
+	cmd.Flags().String("notification-group-id", "", "Notification group ID")
 	cmd.Flags().String("wh-extra-rate-ids", "", "Wheelhouse extra employee rate IDs (comma-separated)")
 	cmd.Flags().String("notes", "", "Notes shown to the crew member")
 	cmd.Flags().Bool("notify", false, "Email and text the crew member about the shift and later changes")
