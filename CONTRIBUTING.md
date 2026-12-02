@@ -66,6 +66,7 @@ The same check runs daily and on every push in this repository (`.github/workflo
 - Errors go through `handleClientError` so `--json` callers get the envelope and a non-zero exit.
 - Writes go through the client's `Post`, `Put` and `Delete` methods, so `--dry-run` stops them before they are sent. A POST that only reads (a search, an availability check, an export) uses `client.Query` instead and is listed in `readOnlyPosts` in `safe_writes_test.go`; `TestDryRunSendsNoWrites` fails on any other write that a dry run sends.
 - Every `delete` command calls `addYesFlag` and `confirmDelete` before sending; `TestDeleteCommandsNeedConfirmation` fails otherwise.
+- The client retries a write only when it never reached the server. Once sent, a timeout or a 5xx becomes an `UnconfirmedWriteError`, and `handleClientError` names the `get` or `list` command to check with, found through the `GET` entries in `apiCoverage`.
 
 ## Releasing
 
