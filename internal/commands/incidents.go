@@ -49,6 +49,8 @@ func init() {
 	incidentsListCmd.Flags().String("to", "", "Incidents that occurred on or before this date (YYYY-MM-DD)")
 	incidentsListCmd.Flags().String("updated-since", "", "Only incidents updated at or after this time (ISO 8601)")
 	incidentsListCmd.Flags().Bool("archived", false, "Only archived incidents; --archived=false for only unarchived")
+	incidentsListCmd.Flags().Bool("include-ultra-fields", false, "Include custom ultra fields")
+	incidentsGetCmd.Flags().Bool("include-ultra-fields", false, "Include custom ultra fields")
 
 	incidentsCmd.AddCommand(incidentsListCmd)
 	incidentsCmd.AddCommand(incidentsGetCmd)
@@ -63,6 +65,9 @@ func runIncidentsList(cmd *cobra.Command, args []string) error {
 	params := paginationParams(cmd)
 	listFilters(cmd, params, incidentListFlags)
 	boolListFilters(cmd, params, incidentListBoolFlags)
+	if v, _ := cmd.Flags().GetBool("include-ultra-fields"); v {
+		params["include_ultra_fields"] = "true"
+	}
 
 	response, err := c.Get("incidents", params)
 	if err != nil {
@@ -82,7 +87,12 @@ func runIncidentsGet(cmd *cobra.Command, args []string) error {
 		return handleClientError(err)
 	}
 
-	response, err := c.Get(fmt.Sprintf("incidents/%s", id), nil)
+	params := map[string]string{}
+	if v, _ := cmd.Flags().GetBool("include-ultra-fields"); v {
+		params["include_ultra_fields"] = "true"
+	}
+
+	response, err := c.Get(fmt.Sprintf("incidents/%s", id), params)
 	if err != nil {
 		return handleClientError(err)
 	}
