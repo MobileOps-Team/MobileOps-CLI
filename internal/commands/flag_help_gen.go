@@ -218,6 +218,7 @@ var specFlagHelp = map[string]map[string]specFieldHelp{
 	"form-instances list": {
 		"created-after":  {Description: "Only instances created on or after this time."},
 		"created-before": {Description: "Only instances created on or before this time."},
+		"draft":          {Description: "true returns only drafts and false only submitted instances. Omit it to return both."},
 		"job-id":         {Description: "Filter to instances directly associated with a single job."},
 		"order":          {Description: "Sort direction.", Enum: []string{"desc", "asc"}},
 		"sort":           {Description: "Timestamp to sort by. Ties are broken by id.", Enum: []string{"created_at", "updated_at"}},
