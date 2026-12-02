@@ -115,6 +115,7 @@ func init() {
 	rootCmd.AddCommand(incidentsCmd)
 	rootCmd.AddCommand(nearMissesCmd)
 	rootCmd.AddCommand(announcementsCmd)
+	rootCmd.AddCommand(manualsCmd)
 	rootCmd.AddCommand(vendorsCmd)
 	rootCmd.AddCommand(resourceLinksCmd)
 	rootCmd.AddCommand(versionCmd)

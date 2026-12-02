@@ -152,6 +152,10 @@ var apiCoverage = map[string][]string{
 	"announcements list": {"GET /announcements"},
 	"announcements get":  {"GET /announcements/{id}"},
 
+	"manuals list":        {"GET /manuals"},
+	"manuals get":         {"GET /manuals/{id}"},
+	"manuals attachments": {"GET /manuals/{id}/attachments"},
+
 	"invoice-statements list":   {"GET /invoice-statements"},
 	"invoice-statements update": {"PUT /invoice-statements/{id}"},
 

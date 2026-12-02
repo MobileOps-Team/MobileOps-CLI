@@ -368,6 +368,13 @@ var specFlagHelp = map[string]map[string]specFieldHelp{
 		"name":  {Description: "Make (manufacturer) name. Required, and used to build the record's URL slug."},
 		"phone": {Description: "Free-text phone number. Stored as a string, so formatting is preserved."},
 	},
+	"manuals attachments": {
+		"archived": {Description: "true returns only archived files and false only files that are not archived. Omit it to return both."},
+	},
+	"manuals list": {
+		"category":      {Description: "Only manuals in this category. Matches a built-in category (Engineering, Equipment, Publications, Safety, Training, TSMS) or the name of one of your company's custom categories, exactly as written."},
+		"updated-since": {Description: "Only manuals updated at or after this time (ISO 8601)."},
+	},
 	"models create": {
 		"critical":                  {Description: "Marks the model as a critical spare. Defaults to false."},
 		"critical-spares-threshold": {Description: "Whole number; decimals are truncated."},
