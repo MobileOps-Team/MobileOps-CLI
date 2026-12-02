@@ -1405,3 +1405,4 @@ Common errors:
 - `permission_error` - API key lacks write/delete permission.
 - `not_found` - Resource ID does not exist.
 - `api_error` - Server error. Retry or check MobileOps status.
+- `... was sent but not confirmed (...), so it may have gone through` - a create, update or delete timed out or got a server error after the server received it. Run the command in `breadcrumbs` to see whether the change was saved before running it again; running it again blindly can create a duplicate.

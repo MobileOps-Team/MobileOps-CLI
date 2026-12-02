@@ -3,11 +3,15 @@ package client
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/http/httptrace"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/MobileOps-Team/mobileops-cli/internal/config"
@@ -66,6 +70,29 @@ func (e *ApiError) Error() string {
 	}
 	return "API request failed."
 }
+
+// UnconfirmedWriteError is a write that reached the server but got no
+// success back (a timeout or a 5xx), so it may have gone through.
+type UnconfirmedWriteError struct {
+	Method string
+	Path   string
+	Cause  error
+}
+
+func (e *UnconfirmedWriteError) Error() string {
+	reason := "the connection failed"
+	var netErr net.Error
+	var apiErr *ApiError
+	switch {
+	case errors.As(e.Cause, &netErr) && netErr.Timeout():
+		reason = "it timed out"
+	case errors.As(e.Cause, &apiErr):
+		reason = fmt.Sprintf("the server answered HTTP %d", apiErr.Status)
+	}
+	return fmt.Sprintf("%s %s was sent but not confirmed (%s), so it may have gone through", e.Method, e.Path, reason)
+}
+
+func (e *UnconfirmedWriteError) Unwrap() error { return e.Cause }
 
 // DryRun makes every write return a *DryRunRequest instead of sending it.
 var DryRun bool
@@ -164,7 +191,7 @@ func (c *Client) Get(path string, params map[string]string) (map[string]interfac
 	}
 	c.setHeaders(req)
 
-	return c.doWithRetry(req)
+	return c.doWithRetry(req, true)
 }
 
 // Post performs a POST request to the API.
@@ -175,7 +202,7 @@ func (c *Client) Post(path string, body map[string]interface{}) (map[string]inte
 // Query performs a POST that only reads (search, availability, export), so
 // DryRun still sends it.
 func (c *Client) Query(path string, params map[string]string, body map[string]interface{}) (map[string]interface{}, error) {
-	return c.send("POST", path, params, body)
+	return c.send("POST", path, params, body, true)
 }
 
 // Put performs a PUT request to the API.
@@ -206,7 +233,7 @@ func (c *Client) Delete(path string) (map[string]interface{}, error) {
 	}
 	c.setHeaders(req)
 
-	return c.doWithRetry(req)
+	return c.doWithRetry(req, false)
 }
 
 // DeleteWithBody performs a DELETE request that carries a JSON body.
@@ -218,10 +245,10 @@ func (c *Client) mutate(method, path string, params map[string]string, body map[
 	if DryRun {
 		return nil, &DryRunRequest{Method: method, Path: c.apiPath(path), Query: params, Body: body}
 	}
-	return c.send(method, path, params, body)
+	return c.send(method, path, params, body, false)
 }
 
-func (c *Client) send(method, path string, params map[string]string, body map[string]interface{}) (map[string]interface{}, error) {
+func (c *Client) send(method, path string, params map[string]string, body map[string]interface{}, read bool) (map[string]interface{}, error) {
 	apiPath := c.apiPath(path)
 	u, err := url.Parse(c.host + apiPath)
 	if err != nil {
@@ -247,7 +274,7 @@ func (c *Client) send(method, path string, params map[string]string, body map[st
 	}
 	c.setHeaders(req)
 
-	return c.doWithRetry(req)
+	return c.doWithRetry(req, read)
 }
 
 func (c *Client) apiPath(path string) string {
@@ -263,7 +290,10 @@ func (c *Client) setHeaders(req *http.Request) {
 	req.Header.Set("User-Agent", "mobileops-cli/"+version.Version)
 }
 
-func (c *Client) doWithRetry(req *http.Request) (map[string]interface{}, error) {
+// doWithRetry sends req, retrying network failures. A write is retried only
+// when it never reached the server, so a retry cannot apply it twice; once it
+// was sent, a timeout or a 5xx is an *UnconfirmedWriteError. Reads always retry.
+func (c *Client) doWithRetry(req *http.Request, read bool) (map[string]interface{}, error) {
 	var lastErr error
 	interval := retryInterval
 
@@ -273,14 +303,37 @@ func (c *Client) doWithRetry(req *http.Request) (map[string]interface{}, error) 
 			interval *= backoffFactor
 		}
 
-		resp, err := c.httpClient.Do(req)
+		var sent atomic.Bool
+		trace := &httptrace.ClientTrace{WroteRequest: func(info httptrace.WroteRequestInfo) {
+			if info.Err == nil {
+				sent.Store(true)
+			}
+		}}
+		attemptReq := req.Clone(httptrace.WithClientTrace(req.Context(), trace))
+		if req.GetBody != nil {
+			body, err := req.GetBody()
+			if err != nil {
+				return nil, err
+			}
+			attemptReq.Body = body
+		}
+
+		resp, err := c.httpClient.Do(attemptReq)
 		if err != nil {
+			if sent.Load() && !read {
+				return nil, &UnconfirmedWriteError{Method: req.Method, Path: req.URL.Path, Cause: err}
+			}
 			lastErr = err
 			continue
 		}
 		defer resp.Body.Close()
 
-		return c.handleResponse(resp)
+		result, err := c.handleResponse(resp)
+		var apiErr *ApiError
+		if !read && errors.As(err, &apiErr) && apiErr.Status >= 500 {
+			return nil, &UnconfirmedWriteError{Method: req.Method, Path: req.URL.Path, Cause: err}
+		}
+		return result, err
 	}
 
 	return nil, fmt.Errorf("request failed after %d retries: %w", maxRetries, lastErr)

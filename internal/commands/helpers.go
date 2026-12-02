@@ -22,13 +22,47 @@ func handleClientError(err error) error {
 		printDryRun(dryRun)
 		return nil
 	}
+	message, breadcrumbs := err.Error(), []string(nil)
+	if unconfirmed, ok := err.(*client.UnconfirmedWriteError); ok {
+		message += ". Check what changed before running the command again, so it isn't done twice"
+		if check := checkCommand(unconfirmed.Path); check != "" {
+			message = fmt.Sprintf("%s. Check with `%s` before running the command again, so it isn't done twice", unconfirmed, check)
+			breadcrumbs = []string{check}
+		}
+	}
 	if jsonOutput {
-		formatter.Output(envelope.WrapError(err.Error(), nil), true)
+		formatter.Output(envelope.WrapError(message, breadcrumbs), true)
 	} else {
-		fmt.Fprintln(os.Stderr, "Error:", err.Error())
+		fmt.Fprintln(os.Stderr, "Error:", message)
 	}
 	exit(1)
 	return err
+}
+
+// checkCommand returns the command that reads back a write to path: `get ID`
+// for a record, else the collection's `list`.
+func checkCommand(path string) string {
+	segs := strings.Split(strings.Trim(strings.TrimPrefix(path, "/api"), "/"), "/")
+	if len(segs) == 2 {
+		if name := commandFor("GET /" + segs[0] + "/{id}"); name != "" {
+			return "mobileops " + name + " " + segs[1]
+		}
+	}
+	if name := commandFor("GET /" + segs[0]); name != "" {
+		return "mobileops " + name
+	}
+	return ""
+}
+
+func commandFor(op string) string {
+	for name, ops := range apiCoverage {
+		for _, o := range ops {
+			if o == op {
+				return name
+			}
+		}
+	}
+	return ""
 }
 
 func printDryRun(r *client.DryRunRequest) {

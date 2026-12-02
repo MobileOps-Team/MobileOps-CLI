@@ -30,10 +30,18 @@ func TestMain(m *testing.M) {
 
 func fakeAPI(t *testing.T) *[]string {
 	t.Helper()
+	return fakeAPIWithWriteStatus(t, http.StatusOK)
+}
+
+func fakeAPIWithWriteStatus(t *testing.T, writeStatus int) *[]string {
+	t.Helper()
 	var seen []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		seen = append(seen, r.Method+" "+templatePath(strings.TrimPrefix(r.URL.Path, "/api")))
 		w.Header().Set("Content-Type", "application/json")
+		if r.Method != http.MethodGet {
+			w.WriteHeader(writeStatus)
+		}
 		fmt.Fprint(w, `{"data":[],"total":0,"has_more":false,"jobs":[]}`)
 	}))
 	t.Cleanup(srv.Close)
