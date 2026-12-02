@@ -57,6 +57,7 @@ Users may use different terms for the same concepts. Always map to the correct C
 | incident, accident, injury report, spill, lagging indicator, OSHA recordable, lost time | `incidents` | Read-only; injury/lost-time/notification flags, witness statements |
 | near miss, hazard observation, NMHO, stop work, leading indicator | `near-misses` | Read-only Near Miss Hazard Observation reports |
 | announcement, safety notice, bulletin, acknowledgement | `announcements` | Read-only; includes who acknowledged each one |
+| manual, SMS, safety management system, procedures, policy, handbook, document library, Manuals & Docs | `manuals` | Read-only; `manuals attachments` gives download links that expire in 15 minutes |
 | linked records, attached records, attach to a form, records on a checklist | `resource-links` | A record's project, form instance and routine, and the records attached to it |
 
 When a user asks about "assets" or "boats", use `mobileops vessels`. When they ask about "employees", use `mobileops crew`. Always translate to the correct CLI resource name.
@@ -843,6 +844,34 @@ mobileops announcements get <id> --json
 
 ---
 
+### Manuals (Manuals & Docs Library)
+
+```bash
+# List manuals by name
+mobileops manuals list --json
+mobileops manuals list --category Safety --json
+mobileops manuals list --updated-since 2026-11-01T00:00:00Z --json
+
+# Get one manual
+mobileops manuals get <id> --json
+
+# A manual's files, oldest first, each with a download link
+mobileops manuals attachments <id> --json
+mobileops manuals attachments <id> --archived=false --json
+
+# Filters: list --category, --updated-since; attachments --archived (also takes =false)
+```
+
+**API: GET /api/manuals, GET /api/manuals/:id, GET /api/manuals/:id/attachments (read-only)**
+
+- `--category` matches a built-in category (Engineering, Equipment, Publications, Safety, Training, TSMS) or the exact name of a company custom category.
+- Each file's `url` stops working at `url_expires_at`, 15 minutes after the call. Run `manuals attachments` again whenever a file is opened; never store or share the link.
+- Archived files (older revisions) are included unless `--archived=false`. Use `--archived=false` for the current revision.
+- Confidential files are never returned. A manual with `external_link` lives outside MobileOps and may have no files.
+- `uncontrolled_ack: true` means MobileOps makes users acknowledge an Uncontrolled Document warning before viewing or downloading; pass that warning on when handing the file to a person.
+
+---
+
 ### Form Instances
 
 ```bash
@@ -1247,7 +1276,7 @@ A partition is one fuel lift (`quantity`, `cost`, `vendor_*`, `timestamp`) plus 
 | position-reports | ✅ | — | — |
 | resource-links | ✅ (attach to a form instance) | — | ✅ (detach) |
 
-Read-only resources: incidents, near-misses, announcements, proposals, cargo-types, part-requests, vessel-spec-templates, forms, form-instances, routine-templates, routine-calculations, component-logs, purchase-orders, wheelhouse-logs, audits, work-rests, events, fuel-level-readings, fuel-removals, bunker-partitions
+Read-only resources: incidents, near-misses, announcements, manuals, proposals, cargo-types, part-requests, vessel-spec-templates, forms, form-instances, routine-templates, routine-calculations, component-logs, purchase-orders, wheelhouse-logs, audits, work-rests, events, fuel-level-readings, fuel-removals, bunker-partitions
 
 Not available through the API at all (manage them in the MobileOps app): fuel types, event create/edit/delete.
 
