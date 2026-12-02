@@ -241,12 +241,16 @@ var specFlagHelp = map[string]map[string]specFieldHelp{
 		"to":        {Description: "ISO 8601. Only removals with removed_at on/before this."},
 		"vessel-id": {Description: "Filter to a single asset (vessel)."},
 	},
+	"incidents get": {
+		"include-ultra-fields": {Description: "When present, the incident gains an ultra_fields array resolved from the company's Incident ultra field template."},
+	},
 	"incidents list": {
-		"archived":      {Description: "true returns only archived incidents and false only incidents that are not archived. Omit it to return both."},
-		"from":          {Description: "Only incidents that occurred on or after this date (YYYY-MM-DD)."},
-		"to":            {Description: "Only incidents that occurred on or before this date (YYYY-MM-DD)."},
-		"updated-since": {Description: "Only incidents updated at or after this time (ISO 8601)."},
-		"vessel-id":     {Description: "Only incidents reported for this asset."},
+		"archived":             {Description: "true returns only archived incidents and false only incidents that are not archived. Omit it to return both."},
+		"from":                 {Description: "Only incidents that occurred on or after this date (YYYY-MM-DD)."},
+		"include-ultra-fields": {Description: "When present, each record gains an ultra_fields array resolved from the company's Incident ultra field template."},
+		"to":                   {Description: "Only incidents that occurred on or before this date (YYYY-MM-DD)."},
+		"updated-since":        {Description: "Only incidents updated at or after this time (ISO 8601)."},
+		"vessel-id":            {Description: "Only incidents reported for this asset."},
 	},
 	"invoice-statements list": {
 		"from":               {Description: "YYYY-MM-DD. Only statements whose created_at falls on or after this day; applied only when end is also supplied."},

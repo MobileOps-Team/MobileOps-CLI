@@ -783,8 +783,9 @@ mobileops incidents list --updated-since 2026-10-01T00:00:00Z --json
 
 # Get one incident with witness statements and comments
 mobileops incidents get <id> --json
+mobileops incidents get <id> --include-ultra-fields --json
 
-# Filters: --vessel-id, --from, --to, --updated-since, --archived (true = only archived, =false = only unarchived)
+# Filters: --vessel-id, --from, --to, --updated-since, --archived (true = only archived, =false = only unarchived), --include-ultra-fields (list and get)
 ```
 
 **API: GET /api/incidents, GET /api/incidents/:id (read-only; incidents are reported in the app)**
@@ -793,6 +794,7 @@ mobileops incidents get <id> --json
 - Lagging-indicator fields: `injury`, `fatality`, `lost_time`, `lost_time_days`, `modified_work`, `osha_recordable`, plus `customer_notified`, `coast_guard_notified`, `class_society_notified`. Count incidents per period or vessel from these; a missing record is not proof of zero incidents unless the window was fully paged.
 - `users` are the employees involved; `authorized_users` are the employees assigned to manage the incident; `witnesses` are submitted statements (signatures are not returned).
 - Archived incidents are included by default; pass `--archived=false` to match the app's default list.
+- `--include-ultra-fields` adds `ultra_fields`: the company's custom Incident fields as `{id, label, value, bind_resource}`, with select values resolved to display names. It is null when the company has no Incident ultra field template and empty when the incident has no values saved.
 
 ---
 
