@@ -858,6 +858,8 @@ mobileops form-instances list --created-after 2026-08-01T00:00:00Z --sort update
 
 **API: GET /api/form-instances (read-only)**
 
+- `scope_user_id`/`scope_user_name` and `scope_asset_id`/`scope_asset_name` are the form's User Scope and Asset Scope: who and which vessel the form is about. They are `null` when unset. `scope_user_id` matches `crew list` IDs and `scope_asset_id` matches `vessels list` IDs.
+
 ---
 
 ### Resource Links (Records Attached to a Form)
