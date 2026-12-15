@@ -11,6 +11,11 @@ var specFlagHelp = map[string]map[string]specFieldHelp{
 		"to":            {Description: "Only announcements created on or before this date (YYYY-MM-DD, UTC)."},
 		"updated-since": {Description: "Only announcements updated at or after this time (ISO 8601)."},
 	},
+	"asset-status-history list": {
+		"from":      {Description: "Only statuses still in effect at this time or set after it (ISO 8601; UTC when no offset is given)."},
+		"to":        {Description: "Only statuses set on or before this time (ISO 8601; UTC when no offset is given). Must not be before start_time."},
+		"vessel-id": {Description: "Filter to a single asset (vessel)."},
+	},
 	"bunker-partitions list": {
 		"from":      {Description: "ISO 8601, read in your company's time zone. Only partitions whose lift timestamp is on or after this."},
 		"job-id":    {Description: "Filter to partitions that have consumption attributed to this job."},
@@ -609,7 +614,7 @@ var specFlagHelp = map[string]map[string]specFieldHelp{
 	},
 	"resource-links list": {
 		"id":   {Description: "ID of the record (a 24-character hex ObjectId)."},
-		"type": {Description: "Type of the record whose links are returned. Any other type fails with invalid_link.", Enum: []string{"FormInstance", "MaintenanceReport", "WorkRequest", "Deficiency", "ServiceOrder", "Observation", "Nonconformity", "PartRequest"}},
+		"type": {Description: "Type of the record whose links are returned. Any other type fails with invalid_link.", Enum: []string{"FormInstance", "MaintenanceReport", "WorkRequest", "Deficiency", "ServiceOrder", "Observation", "Nonconformity", "PartRequest", "InvoiceStatement"}},
 	},
 	"routine-calculations list": {
 		"component-id":         {Description: "Scope by particular component."},

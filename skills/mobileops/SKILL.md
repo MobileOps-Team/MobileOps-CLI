@@ -30,6 +30,7 @@ Users may use different terms for the same concepts. Always map to the correct C
 | User says | CLI command | Notes |
 |-----------|-------------|-------|
 | asset, boat, ship, barge, tug, fleet | `vessels` | "Vessel" is the CLI term for any maritime asset |
+| status history, vessel status over time, laid up, tied up, out of service, in repair, downtime | `asset-status-history` | Read-only; what status a vessel had during a period. Its current status is on `vessels` |
 | user, employee, team member, worker, staff, people | `crew` | All personnel are managed under `crew` |
 | task, work order, maintenance job | `jobs` | Scheduled work assignments |
 | equipment, machinery, system | `components` | Equipment installed on a vessel |
@@ -142,6 +143,27 @@ mobileops vessels update <id> --name "MV Atlantic II" --status "active" --json
 **API: GET /api/assets, GET /api/assets/:id, POST /api/assets, PUT /api/assets/:id**
 
 Writable fields: `--name`, `--division-id`, `--status` (In Service, Out of Service, In Repair, Tied Up, or a company status), `--category`, `--vessel-type-id`, `--vessel-type-subtype-id`, `--customer-id`, `--customer-name`, `--imo-number`, `--uscg-number`, `--mmsi-number`, `--call-sign`, `--color`, `--length`, `--height`, `--width`, `--dimension-unit`, `--activation-date`, `--specifications`, `--active` (bool), `--voyage-enabled` (bool), `--external` (bool), `--notify-sync` (bool), `--tow-diagram-enabled` (bool)
+
+---
+
+### Asset Status History
+
+```bash
+# Every status a vessel has had, newest first
+mobileops asset-status-history list --vessel-id <vessel_id> --json
+
+# Statuses in effect during a window, for one vessel or the whole fleet
+mobileops asset-status-history list --vessel-id <vessel_id> --from 2026-01-01T00:00:00Z --to 2026-03-31T23:59:59Z --json
+mobileops asset-status-history list --from 2026-01-01T00:00:00Z --to 2026-03-31T23:59:59Z --limit 100 --json
+
+# Filters: --vessel-id, --from (ISO 8601), --to (ISO 8601)
+```
+
+**API: GET /api/asset-status-history (read-only)**
+
+Each entry is a period: the vessel had `status` from `started_at` until `ended_at` (null for its latest status), with `previous_status` and `notes`. A window includes statuses set before `--from` that were still in effect, and entries keep their full dates, so clip them to the window before adding up days. Statuses are In Service, Out of Service, In Repair, Tied Up, or a company-defined one.
+
+A vessel missing from the results has no recorded status changes in effect by the end of the window. Do not report that as "no status": before a vessel's first entry it had that entry's `previous_status`, and a vessel with no entries at all has only its current `status` on `vessels get`.
 
 ---
 
@@ -1276,7 +1298,7 @@ A partition is one fuel lift (`quantity`, `cost`, `vendor_*`, `timestamp`) plus 
 | position-reports | ✅ | — | — |
 | resource-links | ✅ (attach to a form instance) | — | ✅ (detach) |
 
-Read-only resources: incidents, near-misses, announcements, manuals, proposals, cargo-types, part-requests, vessel-spec-templates, forms, form-instances, routine-templates, routine-calculations, component-logs, purchase-orders, wheelhouse-logs, audits, work-rests, events, fuel-level-readings, fuel-removals, bunker-partitions
+Read-only resources: asset-status-history, incidents, near-misses, announcements, manuals, proposals, cargo-types, part-requests, vessel-spec-templates, forms, form-instances, routine-templates, routine-calculations, component-logs, purchase-orders, wheelhouse-logs, audits, work-rests, events, fuel-level-readings, fuel-removals, bunker-partitions
 
 Not available through the API at all (manage them in the MobileOps app): fuel types, event create/edit/delete.
 
@@ -1348,6 +1370,16 @@ mobileops audits list --limit 50 --json | jq '.data[] | select(.type == "SIRE In
 # 2. All observations across every SIRE inspection, or for one audit
 mobileops observations list --audit-type "SIRE Inspection" --limit 100 --json
 mobileops observations list --audit-id <audit_id> --json
+```
+
+### Explain why a vessel had no activity
+
+```bash
+# 1. Was it laid up? Statuses in effect during the period
+mobileops asset-status-history list --vessel-id <vessel_id> --from 2026-01-01T00:00:00Z --to 2026-03-31T23:59:59Z --json
+
+# 2. Forms submitted in the same period (match `scope_asset_id` to the vessel)
+mobileops form-instances list --draft=false --created-after 2026-01-01T00:00:00Z --created-before 2026-03-31T23:59:59Z --limit 100 --json
 ```
 
 ### Reconcile fuel for a vessel
