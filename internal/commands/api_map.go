@@ -6,6 +6,8 @@ var apiCoverage = map[string][]string{
 	"vessels create": {"POST /assets"},
 	"vessels update": {"PUT /assets/{id}"},
 
+	"asset-status-history list": {"GET /asset-status-history"},
+
 	"jobs list":                {"GET /jobs"},
 	"jobs get":                 {"GET /jobs/{id}"},
 	"jobs create":              {"POST /jobs"},

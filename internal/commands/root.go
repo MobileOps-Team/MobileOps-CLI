@@ -69,6 +69,7 @@ func init() {
 
 	rootCmd.AddCommand(authCmd)
 	rootCmd.AddCommand(vesselsCmd)
+	rootCmd.AddCommand(assetStatusHistoryCmd)
 	rootCmd.AddCommand(jobsCmd)
 	rootCmd.AddCommand(crewCmd)
 	rootCmd.AddCommand(componentsCmd)
