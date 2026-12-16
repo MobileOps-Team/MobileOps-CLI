@@ -108,6 +108,7 @@ func init() {
 	rootCmd.AddCommand(eventsCmd)
 	rootCmd.AddCommand(workRestsCmd)
 	rootCmd.AddCommand(shiftsCmd)
+	rootCmd.AddCommand(timeOffRequestsCmd)
 	rootCmd.AddCommand(codesCmd)
 	rootCmd.AddCommand(fuelLevelReadingsCmd)
 	rootCmd.AddCommand(fuelRemovalsCmd)

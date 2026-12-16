@@ -177,6 +177,8 @@ var apiCoverage = map[string][]string{
 	"shifts create":             {"POST /shifts"},
 	"shifts update":             {"PUT /shifts/{id}"},
 	"shifts delete":             {"DELETE /shifts/{id}"},
+	"time-off-requests list":    {"GET /time-off-requests"},
+	"time-off-requests get":     {"GET /time-off-requests/{id}"},
 	"events search":             {"POST /events/search"},
 	"fuel-level-readings list":  {"GET /fuel-level-readings"},
 	"fuel-removals list":        {"GET /fuel-removals"},
