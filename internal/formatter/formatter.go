@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 
 	"github.com/MobileOps-Team/mobileops-cli/internal/envelope"
@@ -11,6 +12,25 @@ import (
 
 const maxColumns = 8
 const maxValueLen = 30
+
+// keyPriority lists the fields a person looks for first, so they make it into
+// the maxColumns a table shows.
+var keyPriority = rankKeys(
+	"_id", "id", "tracking_id", "number",
+	"name", "title", "first_name", "last_name", "email", "status",
+	"user_name", "vessel_name", "asset_name", "customer_name", "component_name", "template_name",
+	"start_date", "end_date", "date", "date_beginning", "date_ending", "due_date", "expire_date", "order_date",
+	"started_at", "ended_at", "reading_at", "removed_at", "timestamp",
+	"quantity", "level", "description",
+)
+
+func rankKeys(keys ...string) map[string]int {
+	ranks := make(map[string]int, len(keys))
+	for i, k := range keys {
+		ranks[k] = i
+	}
+	return ranks
+}
 
 // Output renders an envelope to stdout in human or JSON mode.
 func Output(env *envelope.Envelope, jsonMode bool) {
@@ -52,7 +72,7 @@ func printTable(records []interface{}) {
 		return
 	}
 
-	columns := orderedKeys(first)
+	columns := orderedKeys(first, records)
 	if len(columns) > maxColumns {
 		columns = columns[:maxColumns]
 	}
@@ -124,7 +144,7 @@ func printRecord(record map[string]interface{}) {
 		return
 	}
 
-	keys := orderedKeys(record)
+	keys := orderedKeys(record, nil)
 	maxKeyLen := 0
 	for _, k := range keys {
 		if len(k) > maxKeyLen {
@@ -181,27 +201,44 @@ func formatValue(v interface{}) string {
 	}
 }
 
-// orderedKeys returns map keys in a stable order.
-// JSON unmarshal doesn't preserve order, so we use a deterministic sort.
-// For better UX, we prioritize common ID/name fields.
-func orderedKeys(m map[string]interface{}) []string {
-	priority := []string{"_id", "id", "name", "first_name", "last_name", "email", "status", "description"}
-	seen := make(map[string]bool)
-	var result []string
-
-	for _, k := range priority {
-		if _, ok := m[k]; ok {
-			result = append(result, k)
-			seen[k] = true
+// orderedKeys returns the record's keys in the same order on every run:
+// keyPriority first, then the other plain fields, then IDs and audit fields,
+// then nested values. A field counts as nested when any of records nests it, so
+// a null in the first row doesn't move the column.
+func orderedKeys(record map[string]interface{}, records []interface{}) []string {
+	nested := map[string]bool{}
+	for _, rec := range append([]interface{}{record}, records...) {
+		fields, _ := rec.(map[string]interface{})
+		for k, v := range fields {
+			switch v.(type) {
+			case []interface{}, map[string]interface{}:
+				nested[k] = true
+			}
 		}
 	}
 
-	// Add remaining keys in natural order
-	for k := range m {
-		if !seen[k] {
-			result = append(result, k)
+	rank := func(key string) int {
+		if r, ok := keyPriority[key]; ok {
+			return r
 		}
+		switch {
+		case nested[key]:
+			return len(keyPriority) + 2
+		case strings.HasSuffix(key, "_id"), key == "created_at", key == "updated_at":
+			return len(keyPriority) + 1
+		}
+		return len(keyPriority)
 	}
 
-	return result
+	keys := make([]string, 0, len(record))
+	for k := range record {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		if ri, rj := rank(keys[i]), rank(keys[j]); ri != rj {
+			return ri < rj
+		}
+		return keys[i] < keys[j]
+	})
+	return keys
 }

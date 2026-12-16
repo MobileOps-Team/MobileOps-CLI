@@ -714,6 +714,13 @@ var specFlagHelp = map[string]map[string]specFieldHelp{
 		"price":          {Description: "Required on create and must be greater than 0. Stored as a whole number, so decimal input is truncated. There is no currency field."},
 		"supplier-id":    {Description: "ID of the supplier that owns this term. Required on create, and used by both create and update to locate the parent supplier inside your company. Must match a supplier in your company or the request returns HTTP 200 with {\"error\": \"resource_not_found\"}."},
 	},
+	"time-off-requests list": {
+		"from":          {Description: "Only requests whose end_date is on or after this date (YYYY-MM-DD). With end_date, returns every request with at least one day in the range."},
+		"status":        {Description: "Only requests with this status.", Enum: []string{"New", "Pending", "Approved", "Denied"}},
+		"to":            {Description: "Only requests whose start_date is on or before this date (YYYY-MM-DD). Must not be before start_date when both are sent."},
+		"updated-since": {Description: "Only requests updated at or after this time (ISO 8601). A request is updated when it is edited, approved or denied, and when an alternate answers."},
+		"user-id":       {Description: "Only requests for time off for this user. Alternates are not matched."},
+	},
 	"vendors create": {
 		"address":        {Description: "Street address."},
 		"city":           {Description: "City."},

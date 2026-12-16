@@ -46,6 +46,7 @@ Users may use different terms for the same concepts. Always map to the correct C
 | audit, inspection, SIRE, survey | `audits` | Audits embed their observations, deficiencies and nonconformities |
 | hours of rest, work/rest, fatigue log | `work-rests` | One record per user per day |
 | shift, rotation, hitch, crew schedule, crew change, crew assignment | `shifts` | One crew member on one vessel for a span of time |
+| time off, PTO, vacation, leave, day off, who is off, relief, alternate, who is covering | `time-off-requests` | Read-only; includes the alternates asked to cover and their answers |
 | event, timeline entry, wheelhouse event, job log | `events search` | Read-only search; events are created in the app |
 | code, accounting code, billing code, job code | `codes` | Company-wide or scoped to one vessel |
 | fuel reading, tank level, sounding | `fuel-level-readings` | Tank levels over time |
@@ -1166,6 +1167,34 @@ Writable fields: `--user-id`, `--vessel-id`, `--from`, `--to` (ISO 8601, UTC unl
 
 ---
 
+### Time Off Requests
+
+```bash
+# List time off requests, latest start first (every status included)
+mobileops time-off-requests list --json
+
+# Who is off during a window, and who agreed to cover
+mobileops time-off-requests list --status Approved --from 2026-11-01 --to 2026-11-30 --limit 100 --json
+
+# One crew member's requests
+mobileops time-off-requests list --user "Jane Doe" --json
+
+# Get one request
+mobileops time-off-requests get <id> --json
+
+# Filters: --from, --to (a request matches when any day off falls in the window), --status (New, Pending, Approved, Denied), --user-id, --updated-since
+```
+
+**API: GET /api/time-off-requests, GET /api/time-off-requests/:id (read-only)**
+
+- Use `start_date` and `end_date` (both inclusive) for the days off. They are calendar dates in the time zone of the person taking the time off, and `--from`/`--to` compare against them. `date_beginning` and `date_ending` are UTC timestamps that matter only when `partial_day` is true, so never read the day off from them.
+- `user_id` and `user_name` are the person taking the time off. `alternates` are the people asked to cover: `confirmed` is true when they agreed, false when they declined, and null while they have not answered. An approved request can still have no confirmed alternate, so check both before saying someone is covered.
+- `--user` finds the person's own requests, not the ones they cover as an alternate. For those, list the window and look for their ID in `alternates`.
+- A request does not name a vessel. Find it through the person's shifts: `mobileops shifts list --user-id <user_id> --from <start_date> --to <end_date> --json`.
+- `time-off-requests` needs CLI 0.13.0 or later. If it is reported as an unknown command, run `mobileops update`.
+
+---
+
 ### Events
 
 ```bash
@@ -1298,7 +1327,7 @@ A partition is one fuel lift (`quantity`, `cost`, `vendor_*`, `timestamp`) plus 
 | position-reports | ✅ | — | — |
 | resource-links | ✅ (attach to a form instance) | — | ✅ (detach) |
 
-Read-only resources: asset-status-history, incidents, near-misses, announcements, manuals, proposals, cargo-types, part-requests, vessel-spec-templates, forms, form-instances, routine-templates, routine-calculations, component-logs, purchase-orders, wheelhouse-logs, audits, work-rests, events, fuel-level-readings, fuel-removals, bunker-partitions
+Read-only resources: asset-status-history, time-off-requests, incidents, near-misses, announcements, manuals, proposals, cargo-types, part-requests, vessel-spec-templates, forms, form-instances, routine-templates, routine-calculations, component-logs, purchase-orders, wheelhouse-logs, audits, work-rests, events, fuel-level-readings, fuel-removals, bunker-partitions
 
 Not available through the API at all (manage them in the MobileOps app): fuel types, event create/edit/delete.
 
